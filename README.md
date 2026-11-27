@@ -166,6 +166,7 @@ React 19、TypeScript、Vite，包含事故响应页面、能力目录与测试�
 - **游戏模板**：登录、背包、商城、战斗结算、匹配共 5 套模板，应用后生成任务与草稿用例。
 - **页面**：`/testing/projects`、`/testing/projects/:projectId`、`/testing/projects/:projectId/tasks/:taskId`、`/testing/tasks`、`/testing/cases`。
 - **API**：`/api/v1/test-projects`、`/test-tasks`、`/test-cases`、`/test-plans`、`/test-executions`、`/test-reports`、`/test-regression-suites`、`/test-regression-comparisons`、`/test-templates`。
+- **示例数据**：`python scripts/seed_testing_demo.py` 经 HTTP API 写入 3 个项目、6 个任务、17 条用例，覆盖通用软件、游戏和大模型应用；按名称判重，重复运行只补缺失记录，不覆盖手工改动。
 
 ### 8.4 本地资源
 
