@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader, Panel } from '../ui/Panel'
 import { Button } from '../ui/Button'
 import { Alert, EmptyState, LoadingBlock } from '../ui/Feedback'
@@ -24,15 +24,28 @@ const SEVERITIES: SeverityFilter[] = ['all', 'critical', 'high', 'medium', 'low'
  */
 export function IncidentsPage() {
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const [status, setStatus] = useState<StatusFilter>('all')
   const [severity, setSeverity] = useState<SeverityFilter>('all')
+
+  // Set by the topology node click. Without reading it here, clicking a
+  // component navigated to the queue with a parameter nobody consumed and the
+  // operator saw every incident instead of that service's.
+  const serviceFilter = params.get('service')
 
   const query = useIncidents({ status: status === 'all' ? undefined : status, limit: 100 })
 
   const incidents = useMemo(() => {
-    const items = query.data?.items ?? []
+    let items = query.data?.items ?? []
+    if (serviceFilter) items = items.filter((i) => i.service_name === serviceFilter)
     return severity === 'all' ? items : items.filter((i) => i.severity === severity)
-  }, [query.data, severity])
+  }, [query.data, severity, serviceFilter])
+
+  const clearService = () => {
+    const next = new URLSearchParams(params)
+    next.delete('service')
+    setParams(next, { replace: true })
+  }
 
   return (
     <>
@@ -53,9 +66,18 @@ export function IncidentsPage() {
       <Panel
         flush
         title="故障列表"
-        subtitle={`${incidents.length} 条`}
+        subtitle={
+          serviceFilter
+            ? `${incidents.length} 条 · 服务 ${serviceFilter}`
+            : `${incidents.length} 条`
+        }
         actions={
           <div className="filter-row">
+            {serviceFilter ? (
+              <button className="filter-chip active" onClick={clearService}>
+                服务：{serviceFilter} ×
+              </button>
+            ) : null}
             <div className="filter-group">
               <span className="filter-group-label">状态</span>
               {STATUSES.map((s) => (

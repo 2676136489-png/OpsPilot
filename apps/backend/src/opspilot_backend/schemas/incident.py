@@ -130,6 +130,39 @@ class ServiceRead(ServiceBase):
     version: Optional[str] = None
 
 
+class ServiceTopologyNode(BaseModel):
+    """One component in the dependency graph, joined with live telemetry."""
+
+    name: str
+    kind: str = "service"
+    version: Optional[str] = None
+    owner: Optional[str] = None
+    health: Optional[str] = None
+    error_rate: Optional[float] = None
+    latency_p95: Optional[float] = None
+    cpu_usage: Optional[float] = None
+    replicas: Optional[int] = None
+
+
+class ServiceTopologyEdge(BaseModel):
+    """A directed dependency edge: ``source`` calls ``target``.
+
+    ``criticality`` is how much of the target's pain is transmitted to the
+    caller, so the UI can weight the line instead of drawing every edge alike.
+    """
+
+    source: str
+    target: str
+    type: str = "sync_call"
+    criticality: float = 1.0
+
+
+class ServiceTopologyRead(BaseModel):
+    nodes: List[ServiceTopologyNode]
+    edges: List[ServiceTopologyEdge]
+    entrypoints: List[str] = Field(default_factory=list)
+
+
 # ---------------------------------------------------------------------------
 # Incident
 # ---------------------------------------------------------------------------

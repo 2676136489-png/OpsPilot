@@ -32,6 +32,37 @@ export interface Service {
   description?: string | null
 }
 
+/** One component in the dependency graph, joined with its live telemetry. */
+export interface TopologyNode {
+  name: string
+  /** `service` | `cache` | `datastore` | `external` — the simulator's kind. */
+  kind: string
+  version?: string | null
+  owner?: string | null
+  health: ServiceHealth | null
+  error_rate: number | null
+  latency_p95: number | null
+  cpu_usage?: number | null
+  replicas?: number | null
+}
+
+/**
+ * A directed dependency edge. `source` calls `target`; `criticality` is how
+ * much of the target's degradation is transmitted to the caller.
+ */
+export interface TopologyEdge {
+  source: string
+  target: string
+  type: string
+  criticality: number
+}
+
+export interface ServiceTopology {
+  nodes: TopologyNode[]
+  edges: TopologyEdge[]
+  entrypoints: string[]
+}
+
 // ===== Incidents =====
 
 export type IncidentSeverity = 'critical' | 'high' | 'medium' | 'low'
@@ -561,3 +592,6 @@ export interface Scenario {
   severity: IncidentSeverity
   symptoms: string[]
 }
+
+// 测试管理域类型单独维护，避免事故域类型文件继续膨胀。
+export * from './testing'

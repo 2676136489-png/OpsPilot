@@ -235,7 +235,7 @@
 
 .topo-node {
   position: relative;
-  width: 188px;
+  width: 240px;
   padding: 9px 12px;
   border: 1px solid var(--border-strong);
   border-left-width: 3px;
@@ -273,12 +273,34 @@
 }
 
 .topo-node-name {
+  flex: 1;
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Kind or entrypoint. Rendered as a hairline tag rather than a filled badge so
+   it labels the node without competing with the health dot for attention. */
+.topo-node-kind {
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 14px;
+  letter-spacing: var(--tracking-wide);
+  white-space: nowrap;
+}
+
+.topo-node-kind.is-entry {
+  border-color: var(--border-strong);
+  color: var(--foreground-secondary);
 }
 
 .topo-node-metrics {

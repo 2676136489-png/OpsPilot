@@ -24,6 +24,7 @@
 @import './styles/patterns/agent.css';
 @import './styles/patterns/gallery.css';
 @import './styles/patterns/capability.css';
+@import './styles/patterns/testing.css';
 
 /* Page layouts — structures used by a single route */
 @import './styles/pages.css';

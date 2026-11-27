@@ -141,7 +141,7 @@ Python 3.12、LangGraph、FastAPI。分层为 `api` / `services` / `agent` / `re
 
 ### 8.2 前端
 
-React 19、TypeScript、Vite，包含 9 个业务页面、能力目录与 12 个能力详情页。
+React 19、TypeScript、Vite，包含事故响应页面、能力目录与测试管理页面。
 
 - **设计系统**：颜色、圆角、间距、动效与透视参数集中在 `styles/tokens.css`，页面只引用令牌。
 - **Gallery 视觉**：Three.js 生成程序化噪点纹理，用于 Hero、能力卡片与 About 板块；图片与纹理均本地加载。
@@ -153,7 +153,21 @@ React 19、TypeScript、Vite，包含 9 个业务页面、能力目录与 12 个
 
 ![故障列表](docs/images/incidents.png)
 
-### 8.3 本地资源
+### 8.3 测试管理（阶段 1）
+
+在保留事故响应域的前提下新增测试管理域，两者共用 FastAPI、SQLAlchemy 与前端设计体系。
+
+- **数据模型**：`test_projects` / `test_tasks` / `test_plans` / `test_cases` / `test_executions` / `test_results` / `test_reports` / `test_analyses` / `test_failure_analyses` / `test_regression_suites` / `test_regression_comparisons`，启动时一次建表，避免 SQLite 后续加列。
+- **状态机**：任务 `draft → ready → in_progress → completed → archived`；用例 `draft → pending_review → approved | rejected → archived`。非法跳转返回 409，已批准用例只读。
+- **Agent 生成**：需求分析 → 测试计划 → 结构化用例。模型输出必须通过 JSON Schema 校验，失败有限重试；未配置模型时返回 503，不用假数据代替。计划批准后才能生成用例，生成结果一律为草稿。
+- **执行**：手动执行、受控 pytest、静态代码检测。pytest 只运行 `executable_tests/` 下已绑定节点，带超时与输出上限；静态检查使用 AST 扫描语法错误、`eval`/`exec`、`shell=True` 等危险调用。
+- **失败分析与报告**：只引用真实结果、错误与日志；统计由程序计算，Markdown 报告支持审核、归档与导出。
+- **回归测试**：从已批准用例建集，复用 pytest 执行，对比两次真实结果，输出回归失败 / 已修复 / 状态变化。
+- **游戏模板**：登录、背包、商城、战斗结算、匹配共 5 套模板，应用后生成任务与草稿用例。
+- **页面**：`/testing/projects`、`/testing/projects/:projectId`、`/testing/projects/:projectId/tasks/:taskId`、`/testing/tasks`、`/testing/cases`。
+- **API**：`/api/v1/test-projects`、`/test-tasks`、`/test-cases`、`/test-plans`、`/test-executions`、`/test-reports`、`/test-regression-suites`、`/test-regression-comparisons`、`/test-templates`。
+
+### 8.4 本地资源
 
 - 字体：`@fontsource` 包在构建时输出到 `dist/assets/*.woff2`
 - 能力图片：`apps/frontend/public/gallery/`

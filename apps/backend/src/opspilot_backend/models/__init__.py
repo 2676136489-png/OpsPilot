@@ -29,6 +29,19 @@ from opspilot_backend.models.recovery import (
     VerificationResult,
 )
 from opspilot_backend.models.service import Deployment, Service, ServiceDependency
+from opspilot_backend.models.testing import (
+    TestAnalysis,
+    TestCase,
+    TestExecution,
+    TestFailureAnalysis,
+    TestPlan,
+    TestProject,
+    TestRegressionComparison,
+    TestRegressionSuite,
+    TestReport,
+    TestResult,
+    TestTask,
+)
 
 __all__ = [
     "Base",
@@ -55,4 +68,15 @@ __all__ = [
     "VerificationResult",
     "Postmortem",
     "AuditLog",
+    "TestProject",
+    "TestTask",
+    "TestPlan",
+    "TestCase",
+    "TestExecution",
+    "TestResult",
+    "TestReport",
+    "TestAnalysis",
+    "TestFailureAnalysis",
+    "TestRegressionSuite",
+    "TestRegressionComparison",
 ]

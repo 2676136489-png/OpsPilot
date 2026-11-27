@@ -9,13 +9,31 @@ import type {
   AgentRun,
   AgentStats,
   Deployment,
+  ExecutionCreatePayload,
+  FailureAnalysis,
   Incident,
   IncidentTimeline,
   ListResponse,
+  RegressionComparison,
+  RegressionSuite,
+  RequirementAnalysis,
   RunTimeline,
   RunTrace,
   Scenario,
   Service,
+  ServiceTopology,
+  TestCase,
+  TestCasePatch,
+  TestCasePayload,
+  TestExecution,
+  TestPlan,
+  TestProject,
+  TestProjectPayload,
+  TestReport,
+  TestResult,
+  TestTask,
+  TestTaskPayload,
+  TestTemplate,
 } from '../types'
 
 export const API_BASE = import.meta.env.VITE_API_BASE ?? '/api/v1'
@@ -205,6 +223,8 @@ const services = {
   // would have 422'd for every caller.
   get: (serviceId: string) =>
     apiFetch<Service>(`/services/${encodeURIComponent(serviceId)}`),
+  // The real dependency graph, as the simulator propagates faults along it.
+  topology: () => apiFetch<ServiceTopology>('/services/topology'),
 }
 
 // --- Deployments ---
@@ -282,6 +302,217 @@ const agent = {
     }),
 }
 
+// --- 测试管理 ---
+const testing = {
+  listProjects: (params?: { status?: string; project_type?: string; limit?: number }) => {
+    const qs = new URLSearchParams()
+    if (params?.status) qs.set('status', params.status)
+    if (params?.project_type) qs.set('project_type', params.project_type)
+    qs.set('limit', String(params?.limit ?? 100))
+    return apiFetch<ListResponse<TestProject>>(`/test-projects?${qs.toString()}`)
+  },
+  getProject: (id: string) => apiFetch<TestProject>(`/test-projects/${id}`),
+  createProject: (payload: TestProjectPayload) =>
+    apiFetch<TestProject>('/test-projects', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateProject: (id: string, payload: Partial<TestProjectPayload>) =>
+    apiFetch<TestProject>(`/test-projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  archiveProject: (id: string) =>
+    apiFetch<TestProject>(`/test-projects/${id}/archive`, { method: 'POST' }),
+
+  listTasks: (params?: { project_id?: string; status?: string; priority?: string; limit?: number }) => {
+    const qs = new URLSearchParams()
+    if (params?.project_id) qs.set('project_id', params.project_id)
+    if (params?.status) qs.set('status', params.status)
+    if (params?.priority) qs.set('priority', params.priority)
+    qs.set('limit', String(params?.limit ?? 100))
+    return apiFetch<ListResponse<TestTask>>(`/test-tasks?${qs.toString()}`)
+  },
+  getTask: (id: string) => apiFetch<TestTask>(`/test-tasks/${id}`),
+  createTask: (payload: TestTaskPayload) =>
+    apiFetch<TestTask>('/test-tasks', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateTask: (id: string, payload: Partial<TestTaskPayload>) =>
+    apiFetch<TestTask>(`/test-tasks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  transitionTask: (id: string, targetStatus: string, note?: string) =>
+    apiFetch<TestTask>(`/test-tasks/${id}/transition`, {
+      method: 'POST',
+      body: JSON.stringify({ target_status: targetStatus, note }),
+    }),
+
+  listCases: (params?: {
+    project_id?: string
+    task_id?: string
+    status?: string
+    case_type?: string
+    limit?: number
+  }) => {
+    const qs = new URLSearchParams()
+    if (params?.project_id) qs.set('project_id', params.project_id)
+    if (params?.task_id) qs.set('task_id', params.task_id)
+    if (params?.status) qs.set('status', params.status)
+    if (params?.case_type) qs.set('case_type', params.case_type)
+    qs.set('limit', String(params?.limit ?? 100))
+    return apiFetch<ListResponse<TestCase>>(`/test-cases?${qs.toString()}`)
+  },
+  getCase: (id: string) => apiFetch<TestCase>(`/test-cases/${id}`),
+  createCase: (payload: TestCasePayload) =>
+    apiFetch<TestCase>('/test-cases', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateCase: (id: string, payload: TestCasePatch) =>
+    apiFetch<TestCase>(`/test-cases/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  submitCaseReview: (id: string) =>
+    apiFetch<TestCase>(`/test-cases/${id}/submit-review`, { method: 'POST' }),
+  approveCase: (id: string, reviewer?: string, comment?: string) =>
+    apiFetch<TestCase>(`/test-cases/${id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ reviewer, comment }),
+    }),
+  rejectCase: (id: string, comment: string, reviewer?: string) =>
+    apiFetch<TestCase>(`/test-cases/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reviewer, comment }),
+    }),
+  archiveCase: (id: string) =>
+    apiFetch<TestCase>(`/test-cases/${id}/archive`, { method: 'POST' }),
+  duplicateCase: (id: string) =>
+    apiFetch<TestCase>(`/test-cases/${id}/duplicate`, { method: 'POST' }),
+
+  // --- 阶段 2：Agent 生成 ---
+  analyzeTask: (taskId: string) =>
+    apiFetch<RequirementAnalysis>(`/test-tasks/${taskId}/analyze`, { method: 'POST' }),
+  getAnalysis: (taskId: string) =>
+    apiFetch<RequirementAnalysis>(`/test-tasks/${taskId}/analysis`),
+  generatePlan: (taskId: string) =>
+    apiFetch<TestPlan>(`/test-tasks/${taskId}/plans`, { method: 'POST' }),
+  listPlans: (taskId: string) =>
+    apiFetch<ListResponse<TestPlan>>(`/test-tasks/${taskId}/plans?limit=50`),
+  getPlan: (planId: string) => apiFetch<TestPlan>(`/test-plans/${planId}`),
+  submitPlanReview: (planId: string) =>
+    apiFetch<TestPlan>(`/test-plans/${planId}/submit-review`, { method: 'POST' }),
+  approvePlan: (planId: string, reviewer?: string, comment?: string) =>
+    apiFetch<TestPlan>(`/test-plans/${planId}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ reviewer, comment }),
+    }),
+  rejectPlan: (planId: string, comment: string, reviewer?: string) =>
+    apiFetch<TestPlan>(`/test-plans/${planId}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reviewer, comment }),
+    }),
+  archivePlan: (planId: string) =>
+    apiFetch<TestPlan>(`/test-plans/${planId}/archive`, { method: 'POST' }),
+  generateCases: (planId: string, count: number) =>
+    apiFetch<TestCase[]>(`/test-plans/${planId}/generate-cases`, {
+      method: 'POST',
+      body: JSON.stringify({ count }),
+    }),
+
+  // --- 阶段 3：执行 ---
+  createExecution: (taskId: string, payload: ExecutionCreatePayload) =>
+    apiFetch<TestExecution>(`/test-tasks/${taskId}/executions`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listExecutions: (taskId: string) =>
+    apiFetch<ListResponse<TestExecution>>(`/test-tasks/${taskId}/executions?limit=50`),
+  getExecution: (executionId: string) =>
+    apiFetch<TestExecution>(`/test-executions/${executionId}`),
+  getExecutionResults: (executionId: string) =>
+    apiFetch<TestResult[]>(`/test-executions/${executionId}/results`),
+
+  // --- 阶段 4：失败分析与报告 ---
+  analyzeExecution: (executionId: string) =>
+    apiFetch<FailureAnalysis>(`/test-executions/${executionId}/analyze`, {
+      method: 'POST',
+    }),
+  getExecutionAnalysis: (executionId: string) =>
+    apiFetch<FailureAnalysis>(`/test-executions/${executionId}/analysis`),
+  generateReport: (taskId: string, executionId: string, title?: string) =>
+    apiFetch<TestReport>(`/test-tasks/${taskId}/reports`, {
+      method: 'POST',
+      body: JSON.stringify({ execution_id: executionId, title }),
+    }),
+  listReports: (taskId: string) =>
+    apiFetch<ListResponse<TestReport>>(`/test-tasks/${taskId}/reports?limit=50`),
+  getReport: (reportId: string) => apiFetch<TestReport>(`/test-reports/${reportId}`),
+  approveReport: (reportId: string, reviewer?: string, comment?: string) =>
+    apiFetch<TestReport>(`/test-reports/${reportId}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ reviewer, comment }),
+    }),
+  rejectReport: (reportId: string, comment: string, reviewer?: string) =>
+    apiFetch<TestReport>(`/test-reports/${reportId}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reviewer, comment }),
+    }),
+  archiveReport: (reportId: string) =>
+    apiFetch<TestReport>(`/test-reports/${reportId}/archive`, { method: 'POST' }),
+  reportExportUrl: (reportId: string) =>
+    `${API_BASE}/test-reports/${reportId}/export.md`,
+
+  // --- 阶段 5：回归与模板 ---
+  createRegressionSuite: (payload: {
+    task_id: string
+    name: string
+    description?: string | null
+    case_ids: string[]
+  }) =>
+    apiFetch<RegressionSuite>('/test-regression-suites', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listRegressionSuites: (params?: { task_id?: string; project_id?: string }) => {
+    const qs = new URLSearchParams()
+    if (params?.task_id) qs.set('task_id', params.task_id)
+    if (params?.project_id) qs.set('project_id', params.project_id)
+    return apiFetch<ListResponse<RegressionSuite>>(
+      `/test-regression-suites?${qs.toString()}`,
+    )
+  },
+  runRegressionSuite: (suiteId: string) =>
+    apiFetch<TestExecution>(`/test-regression-suites/${suiteId}/run`, {
+      method: 'POST',
+    }),
+  compareExecutions: (payload: {
+    suite_id?: string | null
+    base_execution_id: string
+    target_execution_id: string
+  }) =>
+    apiFetch<RegressionComparison>('/test-regression-comparisons', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listComparisons: (suiteId?: string) =>
+    apiFetch<RegressionComparison[]>(
+      `/test-regression-comparisons${suiteId ? `?suite_id=${suiteId}` : ''}`,
+    ),
+  listTemplates: (projectType?: string) =>
+    apiFetch<TestTemplate[]>(
+      `/test-templates${projectType ? `?project_type=${projectType}` : ''}`,
+    ),
+  applyTemplate: (projectId: string, templateKey: string) =>
+    apiFetch<{ task: TestTask; case_count: number }>('/test-tasks/from-template', {
+      method: 'POST',
+      body: JSON.stringify({ project_id: projectId, template_key: templateKey }),
+    }),
+}
+
 // --- Health ---
 const health = {
   check: () => apiFetch<{ status: string; version?: string }>('/health'),
@@ -293,6 +524,7 @@ export const api = {
   deployments,
   simulator,
   agent,
+  testing,
   health,
 }
 

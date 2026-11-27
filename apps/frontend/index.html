@@ -18,8 +18,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="google" content="notranslate" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!--
+      The `?v=` suffix is load-bearing. Browsers cache favicons in their own
+      store, keyed by URL, and ignore `Cache-Control: no-store` for them.
+      Replacing favicon.svg in place therefore keeps showing the previous icon
+      until the user clears site data. A changed URL is the only reliable way
+      to make a new icon take effect; bump the version when the icon changes.
+    -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261115" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261115" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="application-name" content="OpsPilot" />
     <meta name="theme-color" content="#050506" />

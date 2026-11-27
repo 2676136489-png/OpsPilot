@@ -48,6 +48,21 @@ const CapabilitiesPage = lazy(() =>
 const CapabilityDetailPage = lazy(() =>
   import('./pages/CapabilityDetailPage').then((m) => ({ default: m.CapabilityDetailPage })),
 )
+const TestingProjectsPage = lazy(() =>
+  import('./pages/TestingProjectsPage').then((m) => ({ default: m.TestingProjectsPage })),
+)
+const TestingProjectPage = lazy(() =>
+  import('./pages/TestingProjectPage').then((m) => ({ default: m.TestingProjectPage })),
+)
+const TestingTaskPage = lazy(() =>
+  import('./pages/TestingTaskPage').then((m) => ({ default: m.TestingTaskPage })),
+)
+const TestingTasksPage = lazy(() =>
+  import('./pages/TestingTasksPage').then((m) => ({ default: m.TestingTasksPage })),
+)
+const TestingCasesPage = lazy(() =>
+  import('./pages/TestingCasesPage').then((m) => ({ default: m.TestingCasesPage })),
+)
 
 /** Wrap a lazy page so every route shares one loading treatment. */
 function page(Component: ComponentType) {
@@ -83,6 +98,23 @@ export const router = createBrowserRouter([
         element: page(CapabilityDetailPage),
         handle: { crumb: '能力详情' },
       },
+      {
+        path: 'testing/projects',
+        element: page(TestingProjectsPage),
+        handle: { crumb: '测试项目' },
+      },
+      {
+        path: 'testing/projects/:projectId',
+        element: page(TestingProjectPage),
+        handle: { crumb: '项目详情' },
+      },
+      {
+        path: 'testing/projects/:projectId/tasks/:taskId',
+        element: page(TestingTaskPage),
+        handle: { crumb: '任务详情' },
+      },
+      { path: 'testing/tasks', element: page(TestingTasksPage), handle: { crumb: '测试任务' } },
+      { path: 'testing/cases', element: page(TestingCasesPage), handle: { crumb: '测试用例' } },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

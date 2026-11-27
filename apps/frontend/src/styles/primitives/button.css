@@ -51,9 +51,11 @@
    ------------------------------------------------------------------------- */
 .btn-primary {
   background-color: var(--primary);
-  background-image: var(--noise-horizontal-sweep);
-  background-size: cover;
-  background-blend-mode: multiply;
+  /* The noise plate is dark; blending it into the bone fill with `multiply`
+     turned the whole button near-black while the label stayed near-black. The
+     result was an unreadable control — visible only on pages that actually use
+     the primary variant. Keep the fill solid until a light-on-light noise
+     treatment exists. */
   color: var(--text-on-accent);
   border-color: rgb(255 255 255 / 0.62);
   box-shadow:

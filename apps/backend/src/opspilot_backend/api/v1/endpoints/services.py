@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from opspilot_backend.db.session import async_session
@@ -14,6 +15,9 @@ from opspilot_backend.schemas.incident import (
     ListResponse,
     ServiceCreate,
     ServiceRead,
+    ServiceTopologyEdge,
+    ServiceTopologyNode,
+    ServiceTopologyRead,
 )
 from opspilot_backend.services.incident import ServiceService
 
@@ -131,6 +135,69 @@ def _describe(card: dict) -> str:
     if card.get("circuit_breaker_open"):
         parts.append("熔断已打开")
     return " · ".join(parts)
+
+
+@router.get("/topology", response_model=ServiceTopologyRead)
+async def get_service_topology() -> ServiceTopologyRead:
+    """The dependency graph the simulator actually uses, with live telemetry.
+
+    This route exists because the frontend used to infer edges from shared name
+    prefixes (``api-gateway`` → ``api``). None of the real components follow
+    that convention, so the topology page rendered eight isolated nodes — a
+    graph with no edges. The simulator owns the real ``depends_on`` tuples and
+    propagates faults along them, so that is the only honest source.
+
+    A simulator that cannot be reached is a 503, not an empty graph: "no edges"
+    is a valid topology, and returning it for a transport failure would tell the
+    operator the services are independent when nothing was measured at all.
+    """
+    infra = get_providers().extra["infra"]
+    try:
+        graph, cards = await asyncio.gather(
+            infra.get_dependencies(),
+            infra.list_services(),
+        )
+    except HttpError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"模拟器不可用：{exc}",
+        ) from exc
+
+    telemetry = {str(card.get("service")): card for card in cards}
+    nodes = [
+        _topology_node(raw, telemetry.get(str(raw.get("name"))))
+        for raw in graph.get("nodes", [])
+    ]
+    edges = [
+        ServiceTopologyEdge(
+            source=str(raw.get("service")),
+            target=str(raw.get("depends_on")),
+            type=str(raw.get("type") or "sync_call"),
+            criticality=float(raw.get("criticality") or 1.0),
+        )
+        for raw in graph.get("edges", [])
+        if raw.get("service") and raw.get("depends_on")
+    ]
+    return ServiceTopologyRead(
+        nodes=nodes,
+        edges=edges,
+        entrypoints=[str(name) for name in graph.get("entrypoints", [])],
+    )
+
+
+def _topology_node(raw: dict, card: dict | None) -> ServiceTopologyNode:
+    card = card or {}
+    return ServiceTopologyNode(
+        name=str(raw.get("name")),
+        kind=str(raw.get("kind") or card.get("kind") or "service"),
+        version=raw.get("version") or card.get("version"),
+        owner=raw.get("owner"),
+        health=card.get("health"),
+        error_rate=card.get("error_rate"),
+        latency_p95=card.get("latency_p95_ms"),
+        cpu_usage=card.get("cpu_percent"),
+        replicas=card.get("replicas"),
+    )
 
 
 @router.get("/{service_id}", response_model=ServiceRead)

@@ -18,6 +18,7 @@ export const queryKeys = {
   incident: (id: string) => ['incident', id] as const,
   incidentTimeline: (id: string) => ['incident', id, 'timeline'] as const,
   services: ['services'] as const,
+  topology: ['services', 'topology'] as const,
   service: (id: string) => ['service', id] as const,
   agentStats: ['agent', 'stats'] as const,
   agentRuns: ['agent', 'runs'] as const,
@@ -29,6 +30,28 @@ export const queryKeys = {
   runTrace: (runId: string) => ['agent', 'run', runId, 'trace'] as const,
   metrics: ['metrics'] as const,
   scenarios: ['simulator', 'scenarios'] as const,
+  testProjects: (params?: Record<string, unknown>) =>
+    ['testing', 'projects', params ?? {}] as const,
+  testProject: (id: string) => ['testing', 'project', id] as const,
+  testTasks: (params?: Record<string, unknown>) =>
+    ['testing', 'tasks', params ?? {}] as const,
+  testTask: (id: string) => ['testing', 'task', id] as const,
+  testCases: (params?: Record<string, unknown>) =>
+    ['testing', 'cases', params ?? {}] as const,
+  testCase: (id: string) => ['testing', 'case', id] as const,
+  taskAnalysis: (taskId: string) => ['testing', 'analysis', taskId] as const,
+  plans: (taskId: string) => ['testing', 'plans', taskId] as const,
+  executions: (taskId: string) => ['testing', 'executions', taskId] as const,
+  execution: (id: string) => ['testing', 'execution', id] as const,
+  executionResults: (id: string) => ['testing', 'execution', id, 'results'] as const,
+  executionAnalysis: (id: string) => ['testing', 'execution', id, 'analysis'] as const,
+  reports: (taskId: string) => ['testing', 'reports', taskId] as const,
+  regressionSuites: (params?: Record<string, unknown>) =>
+    ['testing', 'regression-suites', params ?? {}] as const,
+  comparisons: (suiteId?: string) =>
+    ['testing', 'comparisons', suiteId ?? 'all'] as const,
+  templates: (projectType?: string) =>
+    ['testing', 'templates', projectType ?? 'all'] as const,
 }
 
 export function useHealth() {
@@ -37,6 +60,125 @@ export function useHealth() {
     queryFn: () => api.health.check(),
     refetchInterval: 20_000,
     retry: false,
+  })
+}
+
+// --- 测试管理 -------------------------------------------------------------
+// 测试数据由人主动维护，变化频率低，不做轮询；写操作后由页面主动失效缓存。
+
+export function useTestProjects(params?: { status?: string; project_type?: string }) {
+  return useQuery({
+    queryKey: queryKeys.testProjects(params),
+    queryFn: () => api.testing.listProjects(params),
+  })
+}
+
+export function useTestProject(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.testProject(id ?? ''),
+    queryFn: () => api.testing.getProject(id as string),
+    enabled: Boolean(id),
+  })
+}
+
+export function useTestTasks(params?: { project_id?: string; status?: string }) {
+  return useQuery({
+    queryKey: queryKeys.testTasks(params),
+    queryFn: () => api.testing.listTasks(params),
+  })
+}
+
+export function useTestTask(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.testTask(id ?? ''),
+    queryFn: () => api.testing.getTask(id as string),
+    enabled: Boolean(id),
+  })
+}
+
+export function useTestCases(params?: {
+  project_id?: string
+  task_id?: string
+  status?: string
+}) {
+  return useQuery({
+    queryKey: queryKeys.testCases(params),
+    queryFn: () => api.testing.listCases(params),
+  })
+}
+
+// --- 阶段 2-5 -------------------------------------------------------------
+
+export function useTaskAnalysis(taskId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.taskAnalysis(taskId ?? ''),
+    queryFn: () => api.testing.getAnalysis(taskId as string),
+    enabled: Boolean(taskId),
+    retry: false,
+  })
+}
+
+export function useTestPlans(taskId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.plans(taskId ?? ''),
+    queryFn: () => api.testing.listPlans(taskId as string),
+    enabled: Boolean(taskId),
+  })
+}
+
+export function useTestExecutions(taskId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.executions(taskId ?? ''),
+    queryFn: () => api.testing.listExecutions(taskId as string),
+    enabled: Boolean(taskId),
+    refetchInterval: 4_000,
+  })
+}
+
+export function useTestExecutionResults(executionId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.executionResults(executionId ?? ''),
+    queryFn: () => api.testing.getExecutionResults(executionId as string),
+    enabled: Boolean(executionId),
+  })
+}
+
+export function useExecutionAnalysis(executionId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.executionAnalysis(executionId ?? ''),
+    queryFn: () => api.testing.getExecutionAnalysis(executionId as string),
+    enabled: Boolean(executionId),
+    retry: false,
+  })
+}
+
+export function useTestReports(taskId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.reports(taskId ?? ''),
+    queryFn: () => api.testing.listReports(taskId as string),
+    enabled: Boolean(taskId),
+  })
+}
+
+export function useRegressionSuites(params?: { task_id?: string; project_id?: string }) {
+  return useQuery({
+    queryKey: queryKeys.regressionSuites(params),
+    queryFn: () => api.testing.listRegressionSuites(params),
+    enabled: Boolean(params?.task_id || params?.project_id),
+  })
+}
+
+export function useRegressionComparisons(suiteId?: string) {
+  return useQuery({
+    queryKey: queryKeys.comparisons(suiteId),
+    queryFn: () => api.testing.listComparisons(suiteId),
+  })
+}
+
+export function useTestTemplates(projectType?: string) {
+  return useQuery({
+    queryKey: queryKeys.templates(projectType),
+    queryFn: () => api.testing.listTemplates(projectType),
   })
 }
 
@@ -70,6 +212,15 @@ export function useServices() {
   return useQuery({
     queryKey: queryKeys.services,
     queryFn: () => api.services.list(),
+    refetchInterval: 15_000,
+  })
+}
+
+/** The dependency graph with live telemetry — one call, one snapshot. */
+export function useTopology() {
+  return useQuery({
+    queryKey: queryKeys.topology,
+    queryFn: () => api.services.topology(),
     refetchInterval: 15_000,
   })
 }

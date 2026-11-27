@@ -15,3 +15,5 @@ sqlalchemy[asyncio]>=2.0.0
 aiosqlite>=0.20.0
 langgraph>=0.2.0
 langchain-core>=0.3.0
+# 受控测试执行器在运行时调用 `python -m pytest`，因此它是运行时依赖。
+pytest>=8.0.0

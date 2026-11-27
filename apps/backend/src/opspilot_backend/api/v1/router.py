@@ -10,6 +10,7 @@ from opspilot_backend.api.v1.endpoints import (
     metrics as metrics_endpoint,
     services,
     simulator,
+    testing,
 )
 
 api_v1_router = APIRouter()
@@ -20,3 +21,4 @@ api_v1_router.include_router(deployments.router)
 api_v1_router.include_router(agent.router)
 api_v1_router.include_router(simulator.router)
 api_v1_router.include_router(metrics_endpoint.router)
+api_v1_router.include_router(testing.router)

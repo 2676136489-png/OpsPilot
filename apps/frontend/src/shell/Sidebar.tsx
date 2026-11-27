@@ -38,6 +38,14 @@ export function Sidebar({
 
   const groups: NavGroup[] = [
     {
+      label: '测试管理',
+      items: [
+        { to: '/testing/projects', label: '测试项目', icon: 'layers' },
+        { to: '/testing/tasks', label: '测试任务', icon: 'flask' },
+        { to: '/testing/cases', label: '测试用例', icon: 'check' },
+      ],
+    },
+    {
       label: '监控',
       items: [
         { to: '/', label: '指挥中心', icon: 'grid', end: true },

@@ -27,6 +27,7 @@ export type IconName =
   | 'arrow-right'
   | 'refresh'
   | 'external'
+  | 'plus'
   | 'dot'
 
 const PATHS: Record<IconName, string> = {
@@ -52,6 +53,7 @@ const PATHS: Record<IconName, string> = {
   refresh: 'M20 12a8 8 0 1 1-2.4-5.7M20 3.5V8h-4.5',
   external: 'M14 4.5h5.5V10M19 5 11 13M17.5 14v5a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 19V8.5A1.5 1.5 0 0 1 5.5 7H10',
   dot: 'M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z',
+  plus: 'M12 5v14M5 12h14',
 }
 
 export function Icon({

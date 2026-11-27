@@ -356,13 +356,19 @@ def main() -> int:
     # swapping the whole tree, so a locked file fails the subtree it belongs to
     # rather than the unit.
     try:
-        for name in ("src", "webroot", "runbooks"):
+        for name in ("src", "webroot", "runbooks", "executable_tests"):
             stale = DEPLOY / name
             if stale.exists():
                 shutil.rmtree(stale)
 
         n_src = copy_tree(BACKEND / "src", DEPLOY / "src")
         n_web = copy_tree(dist, DEPLOY / "webroot")
+
+        # 受控 pytest 用例必须随发布包一起走，否则执行器在线上找不到测试节点。
+        n_exec = 0
+        executable_tests = BACKEND / "executable_tests"
+        if executable_tests.is_dir():
+            n_exec = copy_tree(executable_tests, DEPLOY / "executable_tests")
 
         # Runbooks are read from disk at request time, so they have to ship with
         # the unit — otherwise the Runbooks page and the agent's runbook_search
@@ -420,7 +426,10 @@ def main() -> int:
         for n in FORWARDED_ENV
         if n not in from_shell and previous_env.get(n)
     ]
-    print(f"deploy/ rebuilt — src {n_src} files, webroot {n_web} files, runbooks {n_run} files")
+    print(
+        f"deploy/ rebuilt — src {n_src} files, webroot {n_web} files, "
+        f"runbooks {n_run} files, executable {n_exec} files"
+    )
     print(
         f"database: schema only ({emptied} tables, no rows, checks {db_state}) — "
         "OPSPILOT_DEMO_SEED creates the first incident at startup"

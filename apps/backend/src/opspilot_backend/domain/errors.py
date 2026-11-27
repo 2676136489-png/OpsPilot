@@ -93,6 +93,12 @@ _RESOURCE_ZH: dict[str, str] = {
     "RecoveryPlan": "恢复方案",
     "Approval": "审批请求",
     "Evidence": "证据",
+    "TestProject": "测试项目",
+    "TestTask": "测试任务",
+    "TestPlan": "测试计划",
+    "TestCase": "测试用例",
+    "TestExecution": "测试执行",
+    "TestReport": "测试报告",
 }
 
 
@@ -141,6 +147,33 @@ class ApprovalRequiredError(ConflictError):
         super().__init__(
             "该恢复动作必须先经过人工审批才能执行",
             details={"approval_id": approval_id, "risk_level": risk},
+        )
+
+
+class TestingStateTransitionError(ConflictError):
+    """测试域状态流转被拒绝。
+
+    与事故域的 ``InvalidStateTransitionError`` 分开，是因为后者的签名绑定了
+    ``IncidentStatus``，直接复用会把测试状态伪装成故障状态。两个领域共享
+    的只有 HTTP 语义：409 + ``INVALID_STATE_TRANSITION``。
+    """
+
+    code = ErrorCode.INVALID_STATE_TRANSITION
+
+    def __init__(
+        self,
+        entity: str,
+        current: str,
+        target: str,
+        allowed: list[str],
+    ) -> None:
+        super().__init__(
+            f"{entity}状态不能从 {current} 直接变为 {target}",
+            details={
+                "current_status": current,
+                "target_status": target,
+                "allowed_targets": allowed,
+            },
         )
 
 

@@ -22,11 +22,12 @@ dependencies = [
     "aiosqlite>=0.20.0",
     "langgraph>=0.2.0",
     "langchain-core>=0.3.0",
+    # 测试平台需要真实执行受控测试节点，pytest 是运行时依赖，不再只是开发依赖。
+    "pytest>=8.0.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0.0",
     "pytest-asyncio>=0.23.0",
     "pytest-cov>=5.0.0",
     "ruff>=0.5.0",

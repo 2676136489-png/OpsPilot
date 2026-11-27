@@ -27,7 +27,7 @@
 .topology-legend {
   position: absolute;
   left: var(--space-3);
-  bottom: var(--space-3);
+  top: var(--space-3);
   z-index: 5;
   display: flex;
   align-items: center;
@@ -46,6 +46,25 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  white-space: nowrap;
+}
+
+/* Edge samples match the graph's own encoding: solid = call/datastore,
+   dashed = cache, and both are drawn at the muted edge colour. */
+.topology-legend-line {
+  width: 22px;
+  height: 0;
+  border-top: 1.6px solid var(--topo-edge);
+}
+
+.topology-legend-line.is-cache {
+  border-top-style: dashed;
+}
+
+.topology-legend-note {
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--border-subtle);
+  color: var(--muted-foreground);
   white-space: nowrap;
 }
 
@@ -78,6 +97,10 @@
   height: 5px;
   background: var(--topo-edge);
   border: 0;
+  /* The dots are layout anchors, not affordances: connections are not made by
+     hand here. Hiding them visually keeps the card edge clean while React Flow
+     still measures their bounds to route each edge. */
+  opacity: 0;
 }
 
 .react-flow__controls {

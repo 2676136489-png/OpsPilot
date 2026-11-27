@@ -30,6 +30,21 @@ from opspilot_backend.domain.enums import (
     ToolCallStatus,
     VerificationStatus,
 )
+from opspilot_backend.domain.testing_enums import (
+    CaseSource,
+    CaseStatus,
+    CaseType,
+    ExecutionMode,
+    ExecutionStatus,
+    PlanStatus,
+    Priority,
+    ProjectStatus,
+    ProjectType,
+    ReportStatus,
+    ResultStatus,
+    TaskStatus,
+    TaskType,
+)
 
 
 def _e(enum_cls: type, name: str) -> SAEnum:
@@ -61,6 +76,21 @@ DIAGNOSIS_OUTCOME = _e(DiagnosisOutcome, "diagnosis_outcome")
 EVIDENCE_RELEVANCE = _e(EvidenceRelevance, "evidence_relevance")
 ESCALATION_REASON = _e(EscalationReason, "escalation_reason")
 
+# --- 测试管理域 -----------------------------------------------------------
+TEST_PROJECT_TYPE = _e(ProjectType, "test_project_type")
+TEST_PROJECT_STATUS = _e(ProjectStatus, "test_project_status")
+TEST_TASK_TYPE = _e(TaskType, "test_task_type")
+TEST_TASK_STATUS = _e(TaskStatus, "test_task_status")
+TEST_PRIORITY = _e(Priority, "test_priority")
+TEST_PLAN_STATUS = _e(PlanStatus, "test_plan_status")
+TEST_CASE_TYPE = _e(CaseType, "test_case_type")
+TEST_CASE_STATUS = _e(CaseStatus, "test_case_status")
+TEST_CASE_SOURCE = _e(CaseSource, "test_case_source")
+TEST_EXECUTION_MODE = _e(ExecutionMode, "test_execution_mode")
+TEST_EXECUTION_STATUS = _e(ExecutionStatus, "test_execution_status")
+TEST_RESULT_STATUS = _e(ResultStatus, "test_result_status")
+TEST_REPORT_STATUS = _e(ReportStatus, "test_report_status")
+
 __all__ = [
     "INCIDENT_STATUS",
     "INCIDENT_SEVERITY",
@@ -80,4 +110,17 @@ __all__ = [
     "DIAGNOSIS_OUTCOME",
     "EVIDENCE_RELEVANCE",
     "ESCALATION_REASON",
+    "TEST_PROJECT_TYPE",
+    "TEST_PROJECT_STATUS",
+    "TEST_TASK_TYPE",
+    "TEST_TASK_STATUS",
+    "TEST_PRIORITY",
+    "TEST_PLAN_STATUS",
+    "TEST_CASE_TYPE",
+    "TEST_CASE_STATUS",
+    "TEST_CASE_SOURCE",
+    "TEST_EXECUTION_MODE",
+    "TEST_EXECUTION_STATUS",
+    "TEST_RESULT_STATUS",
+    "TEST_REPORT_STATUS",
 ]
